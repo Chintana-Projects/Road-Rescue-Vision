@@ -1,4 +1,4 @@
-
+﻿
 import { useCallback, useEffect, useState } from 'react'
 import {
   RefreshCw,
@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 const STATUSES = [
   'Submitted',
@@ -276,7 +276,7 @@ function UpdateReportStatus({ token }) {
                     key={report.report_id}
                     value={report.report_id}
                   >
-                    {report.report_id} — {report.filename} — {report.status}
+                    {report.report_id} â€” {report.filename} â€” {report.status}
                   </option>
                 ))}
               </select>
@@ -418,3 +418,4 @@ function UpdateReportStatus({ token }) {
 }
 
 export default UpdateReportStatus
+

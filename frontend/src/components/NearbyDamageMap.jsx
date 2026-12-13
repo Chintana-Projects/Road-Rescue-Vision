@@ -11,7 +11,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './NearbyDamageMap.css'
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 const DEFAULT_CENTER = [12.9765, 77.5250]
 
@@ -259,3 +259,4 @@ function NearbyDamageMap() {
 }
 
 export default NearbyDamageMap
+

@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useRef, useState } from 'react'
 import {
   Camera,
@@ -11,7 +11,7 @@ import {
 
 import './App.css'
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 
 function CitizenReports() {
@@ -418,7 +418,7 @@ function CitizenReports() {
                 <span>
                   {file ? file.name : 'Choose a road image'}
                 </span>
-                <small>JPEG, PNG or WEBP · Maximum 10 MB</small>
+                <small>JPEG, PNG or WEBP Â· Maximum 10 MB</small>
 
                 <input
                   type="file"
@@ -625,7 +625,7 @@ function CitizenReports() {
     }}
     aria-label="Close popup"
   >
-    ×
+    Ã—
   </button>
 </div>
 
@@ -823,3 +823,4 @@ const popupTagStyle = {
 }
 
 export default CitizenReports
+

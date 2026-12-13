@@ -1,9 +1,9 @@
-
+﻿
 import { useEffect, useState } from 'react'
 import { Bell, CheckCheck, RefreshCw, X } from 'lucide-react'
 import './CitizenNotifications.css'
 
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 function CitizenNotifications({ token }) {
   const [notifications, setNotifications] = useState([])
@@ -204,7 +204,7 @@ function CitizenNotifications({ token }) {
                     <p>{notification.message}</p>
 
                     <span>
-                      {notification.report_id} · {formatDate(notification.created_at)}
+                      {notification.report_id} Â· {formatDate(notification.created_at)}
                     </span>
 
                     {updatingId === notification.id && (
@@ -229,3 +229,4 @@ function CitizenNotifications({ token }) {
 }
 
 export default CitizenNotifications
+
