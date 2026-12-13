@@ -14,7 +14,7 @@ import StaffLogin from './StaffLogin'
 import CitizenReports from './CitizenReports'
 import CitizenDashboard from './CitizenDashboard'
 import NearbyDamageMap from './components/NearbyDamageMap'
-const API_URL = 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 
 const classDescriptions = {
