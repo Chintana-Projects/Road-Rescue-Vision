@@ -563,7 +563,7 @@ async def run_prediction(image, conf=0.10):
     results = await run_in_threadpool(
         model.predict,
         source=image,
-        imgsz=640,
+        imgsz=320,
         conf=conf,
         verbose=False,
     )
