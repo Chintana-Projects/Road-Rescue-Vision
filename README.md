@@ -357,3 +357,42 @@ Watch the demonstration of the Staff Portal, including AI-powered road damage de
 
 
 https://github.com/user-attachments/assets/96b4299a-228a-4ac6-8593-1662dce29cae
+
+## 🌐 Live Deployment
+
+RoadRescue Vision is deployed and accessible online. The application uses Vercel for frontend hosting and Render for backend API hosting.
+
+| Component | Platform | Live URL |
+|---|---|---|
+| Frontend | Vercel | [RoadRescue Vision](https://road-rescue-vision.vercel.app/) |
+| Backend API | Render | [Backend API](https://road-rescue-vision.onrender.com) |
+| API Health Check | Render | [Check API Status](https://road-rescue-vision.onrender.com/health) |
+
+### Deployment Architecture
+
+- **Frontend Hosting:** Vercel
+- **Backend Hosting:** Render
+- **AI Model:** YOLOv8 (`best.pt`)
+- **Backend Framework:** FastAPI
+- **Database:** SQLite
+
+### Deployment Verification
+
+- Frontend successfully deployed and accessible.
+- Backend API running successfully.
+- YOLOv8 model loading successfully.
+- All four road damage classes available.
+- Live image prediction tested successfully.
+- Citizen and staff portal functionality verified.
+
+> **Note:** The backend uses Render's free hosting instance. Initial requests after periods of inactivity may take longer due to cold starts.
+
+---
+
+## 🔗 Live Project Links
+
+- **Live Application:** https://road-rescue-vision.vercel.app/
+- **Backend API:** https://road-rescue-vision.onrender.com
+- **API Health Check:** https://road-rescue-vision.onrender.com/health
+
+**RoadRescue Vision is now deployed and available online!** 🚀
