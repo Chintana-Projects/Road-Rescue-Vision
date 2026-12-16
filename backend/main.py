@@ -753,14 +753,11 @@ def citizen_register(credentials: CitizenRegisterRequest):
             detail="Enter a valid email address.",
         )
 
-    if not re.fullmatch(r"[a-z0-9_.]{3,30}", username):
+    if not username:
         raise HTTPException(
-            status_code=400,
-            detail=(
-                "Username must be 3â€“30 characters and use "
-                "letters, numbers, dots or underscores."
-            ),
-        )
+        status_code=400,
+        detail="Username is required.",
+    )
 
     if len(password) < 8:
         raise HTTPException(
