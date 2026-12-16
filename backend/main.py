@@ -27,6 +27,7 @@ from fastapi import (
 )
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.concurrency import run_in_threadpool
+import asyncio
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
@@ -510,7 +511,7 @@ if not MODEL_PATH.is_file():
     )
 
 model = YOLO(str(MODEL_PATH))
-
+prediction_lock = asyncio.Lock()
 
 # --------------------------------------------------
 # IMAGE VALIDATION
@@ -560,13 +561,14 @@ async def read_image(file: UploadFile):
 # --------------------------------------------------
 
 async def run_prediction(image, conf=0.10):
-    results = await run_in_threadpool(
-        model.predict,
-        source=image,
-        imgsz=320,
-        conf=conf,
-        verbose=False,
-    )
+    async with prediction_lock:
+        results = await run_in_threadpool(
+            model.predict,
+            source=image,
+            imgsz=640,
+            conf=conf,
+            verbose=False,
+        )
 
     result = results[0]
     detections = []
