@@ -276,7 +276,7 @@ function UpdateReportStatus({ token }) {
                     key={report.report_id}
                     value={report.report_id}
                   >
-                    {report.report_id} â€” {report.filename} â€” {report.status}
+                    {report.report_id} | {report.filename} | {report.status}
                   </option>
                 ))}
               </select>

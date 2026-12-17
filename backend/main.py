@@ -144,22 +144,31 @@ def send_bbmp_notification(report):
         report.get("description") or "No description provided"
     )
 
-    severity = (
-        report.get("prediction_status") or "Not available"
-    )
+    prediction_status = report.get("prediction_status") or "Not available"
 
-    if severity == "no_detections":
-        severity = "No damage detections returned by the AI model"
+    if prediction_status == "no_detections":
+        ai_detection_result = "AI model returned no damage detections"
+    elif prediction_status == "damage_detected":
+        ai_detection_result = "Damage detections returned by AI model"
+    else:
+        ai_detection_result = str(prediction_status).replace("_", " ").title()
 
     detection_count = report.get("detection_count", 0)
 
+    # Calculate severity separately from the AI detection result.
+    # The severity helper returns "Not Estimated" when no detections exist.
+    severity = calculate_report_severity(report)
+    if severity == "Not Estimated":
+        severity = "Not determined"
+
     submitted_at = report.get("created_at") or "Not available"
+    report_id = report.get("report_id", "Not available")
 
     # Create email
     message = EmailMessage()
 
     message["Subject"] = (
-        f"New Verified Road Damage Report - {report['report_id']}"
+        f"Verified Road Damage Report - {report_id}"
     )
 
     message["From"] = email_from
@@ -167,17 +176,27 @@ def send_bbmp_notification(report):
 
     message.set_content(
         f"""
-RoadRescue Vision - Verified Road Damage Notification
+ROADRESCUE VISION
+Verified Road Damage Notification
+========================================
 
 A road damage report has been verified by the staff.
 
-Report ID: {report['report_id']}
+REPORT DETAILS
+
+Report ID: {report_id}
 Location: {location}
-Severity: {severity}
 Description: {description}
-Detection Count: {detection_count}
 Submitted At: {submitted_at}
 Status: Verified
+
+AI ANALYSIS
+
+AI Detection Result: {ai_detection_result}
+Detection Count: {detection_count}
+Severity: {severity}
+
+========================================
 
 Please review this report for inspection and necessary action.
 
@@ -223,7 +242,6 @@ This is an automated demonstration notification from RoadRescue Vision.
     except Exception as error:
         print(f"Image attachment failed: {error}")
 
-
     # Send email
     try:
         with smtplib.SMTP(
@@ -242,7 +260,7 @@ This is an automated demonstration notification from RoadRescue Vision.
             server.send_message(message)
 
         print(
-            f"BBMP demo notification sent for {report['report_id']}"
+            f"BBMP demo notification sent for {report_id}"
         )
 
         return True
@@ -250,6 +268,7 @@ This is an automated demonstration notification from RoadRescue Vision.
     except Exception as error:
         print(f"BBMP email notification failed: {error}")
         return False
+
 
 # --------------------------------------------------
 # REQUEST MODELS
@@ -1329,6 +1348,7 @@ async def submit_citizen_report(
     file: UploadFile = File(...),
     latitude: float | None = Form(default=None),
     longitude: float | None = Form(default=None),
+    location_address: str = Form(default=""),
     description: str = Form(default=""),
     citizen_username: str = Depends(get_current_citizen),
 ):
@@ -1415,12 +1435,12 @@ async def submit_citizen_report(
         detections=detections,
         prediction_status=response["prediction_status"],
     )
-
     report_id = save_report(
         filename=file.filename,
         image_path=str(image_path.relative_to(PROJECT_ROOT)),
         latitude=latitude,
         longitude=longitude,
+        location_address=location_address.strip(),
         description=description.strip(),
         detection_count=len(detections),
         detections=detections,
@@ -1441,6 +1461,7 @@ async def submit_citizen_report(
         "detection_count": len(detections),
         "detections": detections,
         "prediction_status": response["prediction_status"],
+        "location_address": location_address.strip(),
     }
 
 

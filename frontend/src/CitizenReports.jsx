@@ -9,14 +9,73 @@ import {
   AlertCircle,
 } from 'lucide-react'
 
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  useMapEvents,
+  useMap,
+} from 'react-leaflet'
+
+import L from 'leaflet'
+import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
+import markerIcon from 'leaflet/dist/images/marker-icon.png'
+import markerShadow from 'leaflet/dist/images/marker-shadow.png'
+
+import 'leaflet/dist/leaflet.css'
 import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 
+// Fix Leaflet marker icons in Vite
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: markerIcon2x,
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+})
+
+// Handles map clicks and marker placement
+const roadMarkerIcon = L.icon({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
+  shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+})
+
+function LocationMarker({ position, onLocationSelect }) {
+  useMapEvents({
+    click(event) {
+      onLocationSelect(event.latlng.lat, event.latlng.lng)
+    },
+  })
+
+  return position ? (
+    <Marker position={position} icon={roadMarkerIcon} />
+  ) : null
+}
+
+// Recenter map when GPS or a new location is selected
+function MapCenterUpdater({ latitude, longitude }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (latitude !== null && longitude !== null) {
+      map.setView([latitude, longitude], 16)
+    }
+  }, [latitude, longitude, map])
+
+  return null
+}
+
+
 function CitizenReports() {
   const [file, setFile] = useState(null)
   const [description, setDescription] = useState('')
+  const [locationAddress, setLocationAddress] = useState('')
   const [latitude, setLatitude] = useState(null)
   const [longitude, setLongitude] = useState(null)
 
@@ -38,7 +97,12 @@ function CitizenReports() {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const cameraStreamRef = useRef(null)
-
+// Update location when citizen clicks on the map
+function handleMapLocationSelect(lat, lng) {
+  setLatitude(lat)
+  setLongitude(lng)
+  setError('')
+}
   async function startCamera() {
     setError('')
 
@@ -276,7 +340,9 @@ function CitizenReports() {
     }
 
     if (latitude === null || longitude === null) {
-      setError('Please capture your GPS location before submitting.')
+      setError(
+  'Please capture your GPS location or select the damage location on the map.'
+)
       return
     }
 
@@ -312,6 +378,7 @@ function CitizenReports() {
       formData.append('latitude', String(latitude))
       formData.append('longitude', String(longitude))
       formData.append('description', description)
+      formData.append('location_address', locationAddress.trim())
 
       const response = await fetch(`${API_URL}/reports`, {
         method: 'POST',
@@ -336,6 +403,7 @@ function CitizenReports() {
       setDescription('')
       setLatitude(null)
       setLongitude(null)
+      setLocationAddress('')
 
       setShowDuplicatePopup(false)
       setDuplicateMatches([])
@@ -354,6 +422,7 @@ function CitizenReports() {
     setDescription('')
     setLatitude(null)
     setLongitude(null)
+    setLocationAddress('')
     setError('')
     setSuccess(null)
 
@@ -418,7 +487,7 @@ function CitizenReports() {
                 <span>
                   {file ? file.name : 'Choose a road image'}
                 </span>
-                <small>JPEG, PNG or WEBP Â· Maximum 10 MB</small>
+                <small>JPEG, PNG or WEBP · Maximum 10 MB</small>
 
                 <input
                   type="file"
@@ -472,15 +541,31 @@ function CitizenReports() {
               <canvas ref={canvasRef} hidden />
 
               {file && (
-                <div className="citizen-selected-file">
-                  <CheckCircle size={15} />
-                  <span>Selected: {file.name}</span>
+  <div className="citizen-selected-file">
+    <CheckCircle size={15} />
+    <span>Selected: {file.name}</span>
 
-                  <button type="button" onClick={() => setFile(null)}>
-                    Remove
-                  </button>
-                </div>
-              )}
+    <button type="button" onClick={() => setFile(null)}>
+      Remove
+    </button>
+  </div>
+)}
+
+<div className="citizen-form-section citizen-description-section">
+  <h3>Additional Description</h3>
+
+  <textarea
+    value={description}
+    onChange={(event) => setDescription(event.target.value)}
+    placeholder="Describe the road damage and nearby landmarks..."
+    rows={3}
+    maxLength={1000}
+  />
+
+  <small className="citizen-character-count">
+    {description.length}/1000 characters
+  </small>
+</div>
             </div>
 
             {/* RIGHT: LOCATION AND DESCRIPTION */}
@@ -504,6 +589,72 @@ function CitizenReports() {
                     : 'Capture My GPS Location'}
                 </button>
 
+<div className="citizen-map-wrapper">
+  <MapContainer
+    center={[12.9716, 77.5946]}
+    zoom={12}
+    scrollWheelZoom={true}
+    style={{
+      height: '300px',
+      width: '100%',
+      borderRadius: '10px',
+    }}
+  >
+    <TileLayer
+      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+    />
+
+    <MapCenterUpdater
+      latitude={latitude}
+      longitude={longitude}
+    />
+
+    <LocationMarker
+      position={
+        latitude !== null && longitude !== null
+          ? [latitude, longitude]
+          : null
+      }
+      onLocationSelect={handleMapLocationSelect}
+    />
+  </MapContainer>
+</div>
+
+<small>
+  Click on the map to select the actual road damage location.
+  Click another point to move the marker.
+</small>
+
+
+
+{latitude === null && longitude === null && (
+  <p className="citizen-location-prompt">
+    <AlertCircle size={15} />
+    No location selected yet.
+  </p>
+)}
+
+<div className="citizen-location-address">
+  <label htmlFor="locationAddress">
+    Address / Nearby Landmark
+  </label>
+
+  <input
+    id="locationAddress"
+    type="text"
+    value={locationAddress}
+    onChange={(event) => setLocationAddress(event.target.value)}
+    placeholder="E.g. Near Sapthagiri College, Chikkabanavara"
+    maxLength={300}
+  />
+
+  <small>
+    Enter the actual location of the road damage, not your current location.
+  </small>
+</div>
+
+
                 {latitude !== null && longitude !== null && (
                   <div className="citizen-location-result">
                     <CheckCircle size={16} />
@@ -516,21 +667,7 @@ function CitizenReports() {
                 )}
               </div>
 
-              <div className="citizen-form-section citizen-description-section">
-                <h3>Additional Description</h3>
 
-                <textarea
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  placeholder="Describe the road damage and nearby landmarks..."
-                  rows={3}
-                  maxLength={1000}
-                />
-
-                <small className="citizen-character-count">
-                  {description.length}/1000 characters
-                </small>
-              </div>
 
             </div>
           </div>
@@ -545,7 +682,7 @@ function CitizenReports() {
           <div className="citizen-report-form-footer">
             <span className="citizen-form-hint">
               <AlertCircle size={14} />
-              Image and GPS location are required.
+              Image and damage location are required.
             </span>
 
             <button

@@ -449,9 +449,16 @@ const [expandedImage, setExpandedImage] = useState(false)
   <strong>{selectedReport.support_count ?? 0}</strong>
 </div>
               <div className="report-detail-item">
-                <span>Latitude</span>
-                <strong>{selectedReport.latitude ?? 'Unavailable'}</strong>
-              </div>
+  <span>Address / Nearby Landmark</span>
+  <strong>
+    {selectedReport.location_address?.trim() || 'Not provided'}
+  </strong>
+</div>
+
+<div className="report-detail-item">
+  <span>Latitude</span>
+  <strong>{selectedReport.latitude ?? 'Unavailable'}</strong>
+</div>
 
               <div className="report-detail-item">
                 <span>Longitude</span>
@@ -472,7 +479,7 @@ const [expandedImage, setExpandedImage] = useState(false)
                   <ul>
                     {selectedReport.detections.map((detection, index) => (
                       <li key={index}>
-                        {detection.class_name || 'Unknown'} â€”{' '}
+                        {detection.class_name || 'Unknown'} |{' '}
                         {detection.confidence != null
                           ? `${(detection.confidence * 100).toFixed(1)}% confidence`
                           : 'Confidence unavailable'}

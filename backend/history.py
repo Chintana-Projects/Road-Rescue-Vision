@@ -81,6 +81,7 @@ def init_db():
                 created_at TEXT NOT NULL,
                 latitude REAL,
                 longitude REAL,
+                location_address TEXT,
                 description TEXT,
                 detection_count INTEGER DEFAULT 0,
                 detections TEXT,
@@ -102,6 +103,12 @@ def init_db():
                 "ALTER TABLE reports ADD COLUMN citizen_id INTEGER"
             )
 
+        # Add location address to existing reports databases
+        if "location_address" not in report_columns:
+            conn.execute(
+                "ALTER TABLE reports ADD COLUMN location_address TEXT"
+            )
+
         # Report status history table
         conn.execute("""
             CREATE TABLE IF NOT EXISTS report_status_history (
@@ -112,7 +119,8 @@ def init_db():
                 changed_at TEXT NOT NULL
             )
         """)
-                # Citizens supporting existing road reports
+
+        # Citizens supporting existing road reports
         conn.execute("""
             CREATE TABLE IF NOT EXISTS report_supports (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -122,7 +130,8 @@ def init_db():
                 UNIQUE(report_id, citizen_id)
             )
         """)
-                # Citizen in-app notifications
+
+        # Citizen in-app notifications
         conn.execute("""
             CREATE TABLE IF NOT EXISTS notifications (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -173,6 +182,7 @@ def save_report(
     image_path,
     latitude,
     longitude,
+    location_address,
     description,
     detection_count,
     detections,
@@ -196,13 +206,14 @@ def save_report(
                 created_at,
                 latitude,
                 longitude,
+                location_address,
                 description,
                 detection_count,
                 detections,
                 prediction_status,
                 status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 f"TEMP-{datetime.now(timezone.utc).timestamp()}",
@@ -213,6 +224,7 @@ def save_report(
                 created_at,
                 latitude,
                 longitude,
+                location_address,
                 description,
                 detection_count,
                 json.dumps(detections),
@@ -308,6 +320,7 @@ def get_report_by_id(report_id):
 
         return report
 
+
 def get_report_status_history(report_id):
     with get_connection() as conn:
         conn.row_factory = sqlite3.Row
@@ -326,6 +339,7 @@ def get_report_status_history(report_id):
         ).fetchall()
 
         return [dict(row) for row in rows]
+
 
 def update_report_status(report_id, new_status, return_transition=False):
 
@@ -347,8 +361,8 @@ def update_report_status(report_id, new_status, return_transition=False):
         row = conn.execute(
             """
             SELECT status, citizen_id
-FROM reports
-WHERE report_id = ?
+            FROM reports
+            WHERE report_id = ?
             """,
             (report_id,),
         ).fetchone()
@@ -411,7 +425,8 @@ WHERE report_id = ?
                 changed_at,
             ),
         )
-                # Create an in-app notification for the report owner
+
+        # Create an in-app notification for the report owner
         if citizen_id is not None:
 
             notification_messages = {
@@ -468,6 +483,8 @@ WHERE report_id = ?
             return True, should_notify
 
         return True
+
+
 def save_inspection(
     filename,
     image_width,
@@ -685,6 +702,7 @@ def get_reports_by_citizen(citizen_id, limit=100):
 def get_citizen_profile(username):
     return get_citizen_by_username(username)
 
+
 def add_report_support(report_id, citizen_id):
     with get_connection() as conn:
 
@@ -750,6 +768,8 @@ def get_report_support_count(report_id):
         ).fetchone()
 
         return result[0]
+
+
 def get_citizen_notifications(citizen_id, limit=50):
     with get_connection() as conn:
         conn.row_factory = sqlite3.Row
@@ -772,6 +792,8 @@ def get_citizen_notifications(citizen_id, limit=50):
         ).fetchall()
 
         return [dict(row) for row in rows]
+
+
 def mark_notification_as_read(notification_id, citizen_id):
     with get_connection() as conn:
         cursor = conn.execute(
