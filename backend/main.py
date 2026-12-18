@@ -7,6 +7,7 @@ import re
 import os
 import time
 import base64
+import zlib
 import hmac
 import hashlib
 import smtplib
@@ -88,6 +89,65 @@ from .history import (
 # --------------------------------------------------
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+def load_gba_boundary():
+    boundary_path = Path(__file__).resolve().parent / "data" / "gba_boundary.json"
+
+    with open(boundary_path, "r", encoding="utf-8") as boundary_file:
+        boundary_data = json.load(boundary_file)
+
+    compressed = base64.b64decode(boundary_data["coordinates"])
+    values = json.loads(zlib.decompress(compressed))
+    scale = boundary_data["coordinate_scale"]
+
+    if len(values) != boundary_data["point_count"] * 2:
+        raise ValueError("GBA boundary coordinate count is invalid.")
+
+    coordinates = []
+    longitude = latitude = 0
+
+    for index in range(0, len(values), 2):
+        if index == 0:
+            longitude, latitude = values[0], values[1]
+        else:
+            longitude += values[index]
+            latitude += values[index + 1]
+
+        coordinates.append((longitude / scale, latitude / scale))
+
+    if len(coordinates) < 4 or coordinates[0] != coordinates[-1]:
+        raise ValueError("GBA boundary polygon is invalid.")
+
+    return coordinates
+
+
+GBA_BOUNDARY = load_gba_boundary()
+def is_inside_gba(latitude, longitude):
+    x = float(longitude)
+    y = float(latitude)
+    inside = False
+
+    for index in range(len(GBA_BOUNDARY) - 1):
+        x1, y1 = GBA_BOUNDARY[index]
+        x2, y2 = GBA_BOUNDARY[index + 1]
+
+        cross = (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1)
+
+        if (
+            abs(cross) < 1e-10
+            and min(x1, x2) - 1e-10 <= x <= max(x1, x2) + 1e-10
+            and min(y1, y2) - 1e-10 <= y <= max(y1, y2) + 1e-10
+        ):
+            return True
+
+        if (y1 > y) != (y2 > y):
+            intersection_x = (
+                (x2 - x1) * (y - y1) / (y2 - y1) + x1
+            )
+
+            if x < intersection_x:
+                inside = not inside
+
+    return inside
 load_dotenv(PROJECT_ROOT / ".env")
 MODEL_PATH = PROJECT_ROOT / "models" / "best.pt"
 
@@ -1104,9 +1164,18 @@ def get_nearby_road_reports(
         longitude = report.get("longitude")
 
         # Only include reports with GPS coordinates.
+        # Only include valid GPS coordinates inside Greater Bengaluru.
         if latitude is None or longitude is None:
             continue
+
+        try:
+            latitude = float(latitude)
+            longitude = float(longitude)
+        except (TypeError, ValueError):
+            continue
         if latitude == 0 and longitude == 0:
+            continue
+        if not is_inside_gba(latitude, longitude):
             continue
 
         map_reports.append({
