@@ -574,6 +574,7 @@ app.add_middleware(
         "https://road-rescue-vision.vercel.app",
         "https://road-rescue-vision-imj4si85v-chintanab831-5557s-projects.vercel.app",
         "https://road-rescue-vision-git-dl-ex-95ebdb-chintanab831-5557s-projects.vercel.app",
+        "https://road-rescue-vision-hzaxtfl5m-chintanab831-5557s-projects.vercel.app",
     ],
     allow_credentials=True,
     allow_methods=["*"],
